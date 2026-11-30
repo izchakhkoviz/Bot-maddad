@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>מדדי הבורסה המובילים - שידור חי</title>
+  <style>
+    :root {
+      --bg-main: #0b1120;
+      --bg-card: #131c31;
+      --bg-card-hover: #1a2642;
+      --border: #23304c;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --up: #10b981;
+      --up-bg: rgba(16, 185, 129, 0.12);
+      --down: #ef4444;
+      --down-bg: rgba(239, 68, 68, 0.12);
+      --accent: #3b82f6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .title-group h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--up-bg);
+      color: var(--up);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      background-color: var(--up);
+      border-radius: 50%;
+      animation: pulse 1.5s infinite;
+    }
+
+    .live-badge.paused {
+      background: rgba(148, 163, 184, 0.15);
+      color: var(--text-secondary);
+      border-color: rgba(148, 163, 184, 0.3);
+    }
+
+    .live-badge.paused .live-dot {
+      background-color: var(--text-secondary);
+      animation: none;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .subtitle {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    input[type="text"], select, button {
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: all 0.2s;
+    }
+
+    input[type="text"]:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button:hover {
+      background-color: var(--bg-card-hover);
+      border-color: var(--accent);
+    }
+
+    /* Summary Bar */
+    .summary-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .summary-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .summary-label {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .summary-value {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    /* Indices Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      transition: transform 0.2s, border-color 0.2s, background-color 0.3s;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: #3b82f680;
+      background-color: var(--bg-card-hover);
+    }
+
+    .card.flash-up {
+      animation: flashUp 0.8s ease-out;
+    }
+
+    .card.flash-down {
+      animation: flashDown 0.8s ease-out;
+    }
+
+    @keyframes flashUp {
+      0% { background-color: rgba(16, 185, 129, 0.25); }
+      100% { background-color: var(--bg-card); }
+    }
+
+    @keyframes flashDown {
+      0% { background-color: rgba(239, 68, 68, 0.25); }
+      100% { background-color: var(--bg-card); }
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 14px;
+    }
+
+    .index-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .index-name {
+      font-size: 1.1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .index-meta {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .badge-change {
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      direction: ltr;
+      display: inline-block;
+    }
+
+    .up { color: var(--up); }
+    .down { color: var(--down); }
+    .bg-up { background: var(--up-bg); color: var(--up); }
+    .bg-down { background: var(--down-bg); color: var(--down); }
+
+    .card-body {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+    }
+
+    .price-block {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .price {
+      font-size: 1.5rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      direction: ltr;
+      text-align: right;
+    }
+
+    .points-change {
+      font-size: 0.85rem;
+      font-weight: 600;
+      direction: ltr;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sparkline {
+      width: 110px;
+      height: 42px;
+      flex-shrink: 0;
+    }
+
+    .card-footer {
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(4px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 500px;
+      width: 100%;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 1.4rem;
+      padding: 4px 8px;
+    }
+
+    .modal-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .stat-box {
+      background: var(--bg-main);
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .stat-val {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-top: 4px;
+      direction: ltr;
+      text-align: right;
+    }
+
+    footer {
+      margin-top: 32px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-group">
+        <h1>
+          עשרת מדדי הבורסה המובילים
+          <span id="liveBadge" class="live-badge">
+            <span class="live-dot"></span>
+            <span id="liveText">שידור חי</span>
+          </span>
+        </h1>
+        <p class="subtitle">עדכון אחרון: <span id="lastUpdate">--:--:--</span> | לחץ על מדד לפרטים נוספים</p>
+      </div>
+
+      <div class="controls">
+        <input type="text" id="searchInput" placeholder="חיפוש מדד או מדינה..." />
+        <select id="regionFilter">
+          <option value="all">כל האזורים</option>
+          <option value="ישראל">ישראל</option>
+          <option value="ארה״ב">ארה״ב</option>
+          <option value="אירופה">אירופה</option>
+          <option value="אסיה">אסיה</option>
+        </select>
+        <select id="sortSelect">
+          <option value="default">מיון: ברירת מחדל</option>
+          <option value="changeDesc">עלייה הגבוהה ביותר</option>
+          <option value="changeAsc">ירידה החדה ביותר</option>
+        </select>
+        <button id="toggleLiveBtn">⏸ השהה</button>
+      </div>
+    </header>
+
+    <section class="summary-bar">
+      <div class="summary-card">
+        <span class="summary-label">המדד המוביל היום</span>
+        <span class="summary-value up" id="topGainer">--</span>
+      </div>
+      <div class="summary-card">
+        <span class="summary-label">המדד החלש היום</span>
+        <span class="summary-value down" id="topLoser">--</span>
+      </div>
+      <div class="summary-card">
+        <span class="summary-label">סנטימנט שוק כללי</span>
+        <span class="summary-value" id="marketSentiment">--</span>
+      </div>
+    </section>
+
+    <main id="indicesGrid" class="grid"></main>
+
+    <footer>
+      הנתונים המוצגים הם סימולציה חיה לצורכי הדגמה. ניתן לחבר בקלות ל-API פיננסי אמיתי בקוד ה-JS.
+    </footer>
+  </div>
+
+  <!-- Modal for Index Details -->
+  <div id="detailModal" class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="modalTitle">--</h2>
+          <span id="modalSubtitle" class="subtitle">--</span>
+        </div>
+        <button class="close-btn" id="closeModal">✕</button>
+      </div>
+      <div id="modalChartContainer" style="width: 100%; height: 110px; margin: 12px 0;"></div>
+      <div class="modal-stats">
+        <div class="stat-box">
+          <div class="stat-label">שער נוכחי</div>
+          <div class="stat-val" id="modalPrice">--</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">שינוי יומי</div>
+          <div class="stat-val" id="modalChange">--</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">גבוה יומי</div>
+          <div class="stat-val" id="modalHigh">--</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">נמוך יומי</div>
+          <div class="stat-val" id="modalLow">--</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // נתוני בסיס של 10 המדדים המובילים
+    const indicesData = [
+      { id: 'SPX', name: 'S&P 500', country: 'ארה״ב', flag: '🇺🇸', region: 'ארה״ב', price: 5482.40, prevClose: 5445.10, high: 5495.00, low: 5438.20, history: [5445, 5452, 5449, 5461, 5470, 5468, 5475, 5482.40] },
+      { id: 'IXIC', name: 'NASDAQ Composite', country: 'ארה״ב', flag: '🇺🇸', region: 'ארה״ב', price: 17689.30, prevClose: 17510.00, high: 17720.50, low: 17490.10, history: [17510, 17540, 17580, 17565, 17610, 17645, 17670, 17689.30] },
+      { id: 'DJI', name: 'Dow Jones 30', country: 'ארה״ב', flag: '🇺🇸', region: 'ארה״ב', price: 39150.80, prevClose: 39210.40, high: 39280.00, low: 39110.20, history: [39210, 39200, 39185, 39195, 39170, 39160, 39145, 39150.80] },
+      { id: 'TA35', name: 'ת"א 35', country: 'ישראל', flag: '🇮🇱', region: 'ישראל', price: 2045.60, prevClose: 2028.40, high: 2052.10, low: 2025.00, history: [2028, 2031, 2035, 2033, 2039, 2041, 2044, 2045.60] },
+      { id: 'TA125', name: 'ת"א 125', country: 'ישראל', flag: '🇮🇱', region: 'ישראל', price: 2088.15, prevClose: 2072.80, high: 2094.00, low: 2070.10, history: [2072, 2075, 2078, 2080, 2082, 2085, 2086, 2088.15] },
+      { id: 'GDAXI', name: 'DAX 40', country: 'גרמניה', flag: '🇩🇪', region: 'אירופה', price: 18245.50, prevClose: 18310.20, high: 18340.00, low: 18210.00, history: [18310, 18295, 18280, 18290, 18265, 18250, 18240, 18245.50] },
+      { id: 'FTSE', name: 'FTSE 100', country: 'בריטניה', flag: '🇬🇧', region: 'אירופה', price: 8235.10, prevClose: 8210.50, high: 8250.40, low: 8202.00, history: [8210, 8215, 8212, 8220, 8224, 8228, 8231, 8235.10] },
+      { id: 'FCHI', name: 'CAC 40', country: 'צרפת', flag: '🇫🇷', region: 'אירופה', price: 7620.40, prevClose: 7655.00, high: 7670.20, low: 7605.80, history: [7655, 7648, 7640, 7645, 7632, 7628, 7622, 7620.40] },
+      { id: 'N225', name: 'Nikkei 225', country: 'יפן', flag: '🇯🇵', region: 'אסיה', price: 38640.20, prevClose: 38410.00, high: 38710.00, low: 38390.50, history: [38410, 38460, 38500, 38530, 38580, 38610, 38625, 38640.20] },
+      { id: 'HSI', name: 'Hang Seng', country: 'הונג קונג', flag: '🇭🇰', region: 'אסיה', price: 18020.75, prevClose: 18140.30, high: 18190.00, low: 17980.40, history: [18140, 18110, 18090, 18075, 18055, 18040, 18030, 18020.75] }
+    ];
+
+    let isLive = true;
+    let selectedIndexId = null;
+
+    const gridEl = document.getElementById('indicesGrid');
+    const searchInput = document.getElementById('searchInput');
+    const regionFilter = document.getElementById('regionFilter');
+    const sortSelect = document.getElementById('sortSelect');
+    const toggleLiveBtn = document.getElementById('toggleLiveBtn');
+    const liveBadge = document.getElementById('liveBadge');
+    const liveText = document.getElementById('liveText');
+    const lastUpdateEl = document.getElementById('lastUpdate');
+
+    function formatNumber(num) {
+      return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function createSparklineSVG(history, isUp, width = 110, height = 42) {
+      const min = Math.min(...history);
+      const max = Math.max(...history);
+      const range = max - min || 1;
+      const color = isUp ? '#10b981' : '#ef4444';
+
+      const points = history.map((val, idx) => {
+        const x = (idx / (history.length - 1)) * width;
+        const y = height - ((val - min) / range) * (height - 6) - 3;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+
+      return `
+        <svg viewBox="0 0 ${width} ${height}" style="width:100%; height:100%; overflow:visible;">
+          <polyline fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${points}" />
+        </svg>
+      `;
+    }
+
+    function updateSummary() {
+      const sorted = [...indicesData].sort((a, b) => {
+        const chA = ((a.price - a.prevClose) / a.prevClose) * 100;
+        const chB = ((b.price - b.prevClose) / b.prevClose) * 100;
+        return chB - chA;
+      });
+
+      const best = sorted[0];
+      const worst = sorted[sorted.length - 1];
+      const bestPct = (((best.price - best.prevClose) / best.prevClose) * 100).toFixed(2);
+      const worstPct = (((worst.price - worst.prevClose) / worst.prevClose) * 100).toFixed(2);
+
+      document.getElementById('topGainer').textContent = `${best.flag} ${best.name} (+${bestPct}%)`;
+      document.getElementById('topLoser').textContent = `${worst.flag} ${worst.name} (${worstPct}%)`;
+
+      const upCount = indicesData.filter(i => i.price >= i.prevClose).length;
+      const sentimentEl = document.getElementById('marketSentiment');
+      if (upCount >= 7) {
+        sentimentEl.textContent = `חיובי (${upCount}/10 בעלייה)`;
+        sentimentEl.className = 'summary-value up';
+      } else if (upCount <= 3) {
+        sentimentEl.textContent = `שלילי (${upCount}/10 בעלייה)`;
+        sentimentEl.className = 'summary-value down';
+      } else {
+        sentimentEl.textContent = `מעורב (${upCount}/10 בעלייה)`;
+        sentimentEl.className = 'summary-value';
+      }
+    }
+
+    function renderGrid(flashes = {}) {
+      const query = searchInput.value.trim().toLowerCase();
+      const region = regionFilter.value;
+      const sortBy = sortSelect.value;
+
+      let filtered = indicesData.filter(item => {
+        const matchesQuery = item.name.toLowerCase().includes(query) ||
+                             item.country.toLowerCase().includes(query) ||
+                             item.id.toLowerCase().includes(query);
+        const matchesRegion = region === 'all' || item.region === region;
+        return matchesQuery && matchesRegion;
+      });
+
+      if (sortBy === 'changeDesc') {
+        filtered.sort((a, b) => ((b.price - b.prevClose) / b.prevClose) - ((a.price - a.prevClose) / a.prevClose));
+      } else if (sortBy === 'changeAsc') {
+        filtered.sort((a, b) => ((a.price - a.prevClose) / a.prevClose) - ((b.price - b.prevClose) / b.prevClose));
+      }
+
+      gridEl.innerHTML = filtered.map(item => {
+        const diff = item.price - item.prevClose;
+        const pct = (diff / item.prevClose) * 100;
+        const isUp = diff >= 0;
+        const sign = isUp ? '+' : '';
+        const flashClass = flashes[item.id] === 'up' ? 'flash-up' : flashes[item.id] === 'down' ? 'flash-down' : '';
+
+        return `
+          <div class="card ${flashClass}" onclick="openModal('${item.id}')">
+            <div class="card-header">
+              <div class="index-info">
+                <div class="index-name">${item.flag} ${item.name}</div>
+                <div class="index-meta">${item.id} • ${item.country}</div>
+              </div>
+              <span class="badge-change ${isUp ? 'bg-up' : 'bg-down'}">
+                ${sign}${pct.toFixed(2)}%
+              </span>
+            </div>
+            <div class="card-body">
+              <div class="price-block">
+                <div class="price">${formatNumber(item.price)}</div>
+                <div class="points-change ${isUp ? 'up' : 'down'}">
+                  ${sign}${formatNumber(diff)} נק'
+                </div>
+              </div>
+              <div class="sparkline">
+                ${createSparklineSVG(item.history, isUp)}
+              </div>
+            </div>
+            <div class="card-footer">
+              <span>נמוך: ${formatNumber(item.low)}</span>
+              <span>גבוה: ${formatNumber(item.high)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      updateSummary();
+      lastUpdateEl.textContent = new Date().toLocaleTimeString('he-IL');
+
+      if (selectedIndexId) {
+        updateModalContent(selectedIndexId);
+      }
+    }
+
+    // סימולציית עדכון בזמן אמת
+    function simulateTick() {
+      if (!isLive) return;
+      const flashes = {};
+
+      indicesData.forEach(item => {
+        // עדכון אקראי של כ-60% מהמדדים בכל פעימה
+        if (Math.random() > 0.4) {
+          const volatility = 0.0018; // תנודה של עד 0.18%
+          const changeFactor = (Math.random() - 0.49) * 2 * volatility;
+          const oldPrice = item.price;
+          item.price = Math.max(1, +(item.price * (1 + changeFactor)).toFixed(2));
+
+          if (item.price > item.high) item.high = item.price;
+          if (item.price < item.low) item.low = item.price;
+
+          item.history.push(item.price);
+          if (item.history.length > 15) item.history.shift();
+
+          flashes[item.id] = item.price >= oldPrice ? 'up' : 'down';
+        }
+      });
+
+      renderGrid(flashes);
+    }
+
+    // Modal Logic
+    function openModal(id) {
+      selectedIndexId = id;
+      updateModalContent(id);
+      document.getElementById('detailModal').classList.add('active');
+    }
+
+    function updateModalContent(id) {
+      const item = indicesData.find(i => i.id === id);
+      if (!item) return;
+
+      const diff = item.price - item.prevClose;
+      const pct = (diff / item.prevClose) * 100;
+      const isUp = diff >= 0;
+      const sign = isUp ? '+' : '';
+
+      document.getElementById('modalTitle').textContent = `${item.flag} ${item.name}`;
+      document.getElementById('modalSubtitle').textContent = `${item.id} | ${item.country} (${item.region})`;
+      document.getElementById('modalPrice').textContent = formatNumber(item.price);
+      
+      const changeEl = document.getElementById('modalChange');
+      changeEl.textContent = `${sign}${formatNumber(diff)} (${sign}${pct.toFixed(2)}%)`;
+      changeEl.className = `stat-val ${isUp ? 'up' : 'down'}`;
+
+      document.getElementById('modalHigh').textContent = formatNumber(item.high);
+      document.getElementById('modalLow').textContent = formatNumber(item.low);
+      document.getElementById('modalChartContainer').innerHTML = createSparklineSVG(item.history, isUp, 440, 100);
+    }
+
+    document.getElementById('closeModal').addEventListener('click', () => {
+      selectedIndexId = null;
+      document.getElementById('detailModal').classList.remove('active');
+    });
+
+    document.getElementById('detailModal').addEventListener('click', (e) => {
+      if (e.target.id === 'detailModal') {
+        selectedIndexId = null;
+        document.getElementById('detailModal').classList.remove('active');
+      }
+    });
+
+    toggleLiveBtn.addEventListener('click', () => {
+      isLive = !isLive;
+      toggleLiveBtn.textContent = isLive ? '⏸ השהה' : '▶ המשך';
+      liveBadge.classList.toggle('paused', !isLive);
+      liveText.textContent = isLive ? 'שידור חי' : 'מושהה';
+    });
+
+    searchInput.addEventListener('input', () => renderGrid());
+    regionFilter.addEventListener('change', () => renderGrid());
+    sortSelect.addEventListener('change', () => renderGrid());
+
+    // הפעלה ראשונית
+    renderGrid();
+    setInterval(simulateTick, 2500);
+  </script>
+</body>
+</html>
